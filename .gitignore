@@ -14,3 +14,22 @@ infra/volumes/
 node_modules/
 dist/
 .wrangler/
+
+# Dependencies and builds
+node_modules/
+dist/
+.wrangler/
+
+# Supabase generated temporary files
+supabase/.temp/
+
+# Local environment variables
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Cloudflare Worker local secrets
+.dev.vars
+.dev.vars.*
+!.dev.vars.example

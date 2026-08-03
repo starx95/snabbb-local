@@ -8,123 +8,82 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 export default defineConfig(({ mode }) => {
-  
-    // Load env variables from the root directory
-    const env = loadEnv(mode, '.', '');
-    console.log('the env: ',env)
 
-    const isDev = mode === "development";
-    return {
-      server: {
-        port: 3000,
-        host: '0.0.0.0',
-        strictPort: false,
-        allowedHosts: true,  // Changed to true instead of 'all'
-        hmr: {
-          clientPort: 3000,
+  // Load env variables from the root directory
+  const env = loadEnv(mode, '.', '');
+
+  const isDev = mode === "development";
+
+  return {
+    server: {
+      port: 3000,
+      host: '0.0.0.0',
+      strictPort: false,
+      allowedHosts: true,
+      hmr: {
+        clientPort: 3000,
+      },
+      proxy: isDev ? {
+
+        // ── /v1/* → Worker (rewrite to /api/v1/*) ──────────
+        '/v1': {
+          target: 'http://localhost:8787',  // ← was 127.0.0.1
+          changeOrigin: true,
+          secure: false,
+          rewrite: (p) => `/api${p}`,
         },
-        proxy: isDev ?{
-          // '/api/v1/users': {
-          //   target: 'http://localhost:8069',
-          //   changeOrigin: true,
-          //   secure: false,
-          // },
-          '/api/odoo/session_info': {
-            target: 'http://127.0.0.1:8787',
-            changeOrigin: true,
-            secure: false,
-          },
-          '/api/auth/create-user': {
-            target: 'http://127.0.0.1:8787',
-            changeOrigin: true,
-            secure: false,
-          },
-          "/web": {
-            target: "http://localhost:8069",
-            changeOrigin: true,
-            secure: false,
-          },
-          '/odoo': {
-            target: 'https://mrbur-sandbox.odoo.com',  
-            changeOrigin: true,
-            secure: false,
-          },
-          '/api/web': {
-            target: 'https://mrbur-sandbox.odoo.com',  
-            changeOrigin: true,
-            secure: false,
-            rewrite: (p) => p.replace(/^\/api/, ''),
-          },
-          '/api': {
-            target: 'https://mrbur-sandbox.odoo.com',  
-            changeOrigin: true,
-            secure: false,
-          },
-          '/web/session/get_session_info': {
-            target: isDev ? 'http://localhost:8069':'https://mrbur-staging-bur-26090883.dev.odoo.com',  
-            changeOrigin: true,
-            secure: false,
-          },
-          '/mini': {
-            target: 'http://localhost:3001',
-            changeOrigin: true,
-            secure: false,
-            ws: true,
-            rewrite: (p) => p.replace(/^\/mini/, ''),
-          },
-          '/auth_saml': {
-            target: 'http://localhost:8069',
-            changeOrigin: true,
-            secure: false,
-          },
-          '/event': {
-            target: 'http://localhost:8069',
-            changeOrigin: true,
-            secure: false,
-          },
-          '/jsonrpc': {
-            target: 'http://localhost:8069',
-            changeOrigin: true,
-            secure: false,
-          },
-          '/api/protected': {
-            target: 'http://localhost:8069',
-            changeOrigin: true,
-            secure: false,
-          },
-          '/api/auth/login': {
-            target: 'http://localhost:8069',
-            changeOrigin: true,
-            secure: false,
-          },
-          '/api/v1/users': {
-            target: 'https://mrbur-sandbox.odoo.com',
-            changeOrigin: true,
-            secure: false,
-          },
-          '/api/auth/logout': {
-            target: 'http://localhost:8069',
-            changeOrigin: true,
-            secure: false,
-          },
-          '/api/auth/redirect': {
-            target: "http://localhost:8069",
-            changeOrigin: true,
-            secure: false,
-            ws: true,
-          },
-        }: undefined,
+        
+        '/api': {
+          target: 'http://localhost:8787',  // ← was 127.0.0.1
+          changeOrigin: true,
+          secure: false,
+        },
+
+        // ── Direct local Odoo (bypasses Worker) ────────────
+        '/web': {
+          target: 'http://localhost:8069',
+          changeOrigin: true,
+          secure: false,
+        },
+        '/jsonrpc': {
+          target: 'http://localhost:8069',
+          changeOrigin: true,
+          secure: false,
+        },
+        '/auth_saml': {
+          target: 'http://localhost:8069',
+          changeOrigin: true,
+          secure: false,
+        },
+        '/event': {
+          target: 'http://localhost:8069',
+          changeOrigin: true,
+          secure: false,
+        },
+
+        // ── Mini apps ───────────────────────────────────────
+        '/mini': {
+          target: 'http://localhost:3001',
+          changeOrigin: true,
+          secure: false,
+          ws: true,
+          rewrite: (p) => p.replace(/^\/mini/, ''),
+        },
+
+      } : undefined,
+    },
+
+    plugins: [react()],
+
+    define: {
+      // Expose process.env.API_KEY to the frontend as required by Google GenAI guidelines
+      'process.env.API_KEY': JSON.stringify(env.API_KEY || env.GEMINI_API_KEY),
+    },
+
+    resolve: {
+      alias: {
+        '@': path.resolve(__dirname, '.'),
       },
-      plugins: [react()],
-      define: {
-        // Expose process.env.API_KEY to the frontend as required by Google GenAI guidelines
-        'process.env.API_KEY': JSON.stringify(env.API_KEY || env.GEMINI_API_KEY),
-      },
-      resolve: {
-        alias: {
-          // Fixed: resolve the '@' alias using the defined __dirname
-          '@': path.resolve(__dirname, '.'),
-        }
-      }
-    };
+    },
+  };
 });

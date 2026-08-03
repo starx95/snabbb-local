@@ -136,13 +136,13 @@ export const authOdoo = async ({
   };
   console.log('sign up here')
   try {
-    const response = await api.post("/v1/users", requestData);
+    const response = await api.post("/api/v1/users", requestData);
 
     if (response.data.error) {
       return Promise.reject(new Error(response.data.error.message));
     }
 
-    await api.post("/auth/create-user", {
+    await api.post("/api/auth/create-user", {
       email: login,
       password: password,
       name: name,
