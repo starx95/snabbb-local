@@ -7075,6 +7075,12 @@ if (url.pathname.startsWith("/auth/verify/email")) {
         redirect: "manual",
     });
 
+        console.log('[verify] odoo status:', odooRes.status);
+    console.log('[verify] odoo location:', odooRes.headers.get("Location"));
+
+        const body = await odooRes.text();
+    console.log('[verify] odoo body (first 500 chars):', body.substring(0, 500));
+
     const resHeaders = new Headers();
 
     const setCookies = odooRes.headers.getSetCookie?.() || [];
