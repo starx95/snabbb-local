@@ -1,0 +1,32 @@
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const url = new URL(request.url);
+
+    // CORS headers for local React dev
+    const corsHeaders = {
+      "Access-Control-Allow-Origin": env.WEB_ORIGIN,
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type",
+    };
+
+    if (request.method === "OPTIONS") {
+      return new Response(null, { headers: corsHeaders });
+    }
+
+    return new Response(
+      JSON.stringify({ status: "Worker running", path: url.pathname }),
+      {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      }
+    );
+  },
+};
+
+interface Env {
+  ODOO_URL: string;
+  ODOO_DATABASE: string;
+  SUPABASE_URL: string;
+  SUPABASE_SERVICE_ROLE_KEY: string;
+  SESSION_SECRET: string;
+  WEB_ORIGIN: string;
+}

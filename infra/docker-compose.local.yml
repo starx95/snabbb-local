@@ -1,0 +1,40 @@
+services:
+  odoo-db:
+    image: postgres:16.3
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: odoo
+      POSTGRES_PASSWORD: odoo_local_password
+    volumes:
+      - odoo-db-data:/var/lib/postgresql/data
+    networks:
+      - local-app
+
+  odoo:
+    build:
+      context: ../services/odoo
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - odoo-db
+    ports:
+      - "8069:8069"
+      - "8072:8072"
+    environment:
+      HOST: odoo-db
+      USER: odoo
+      PASSWORD: odoo_local_password
+    volumes:
+      - odoo-data:/var/lib/odoo
+      - ../services/odoo/addons:/mnt/extra-addons
+      - ../services/odoo/config/odoo.conf:/etc/odoo/odoo.conf
+    networks:
+      - local-app
+
+volumes:
+  odoo-db-data:
+  odoo-data:
+
+networks:
+  local-app:

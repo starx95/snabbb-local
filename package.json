@@ -1,0 +1,28 @@
+ 
+{
+  "name": "snabbb-platform",
+  "private": true,
+  "packageManager": "pnpm@9.1.0",
+  "scripts": {
+    "dev:web": "pnpm --filter web dev",
+    "dev:worker": "pnpm --filter worker dev",
+    "dev:apps": "concurrently -n WEB,WORKER \"pnpm dev:web\" \"pnpm dev:worker\"",
+
+    "dev:supabase": "supabase start",
+    "dev:odoo": "docker compose -f infra/docker-compose.local.yml up -d",
+    "dev:infra": "pnpm dev:odoo && pnpm dev:supabase",
+
+    "dev": "pnpm dev:apps",
+
+    "stop:supabase": "supabase stop",
+    "stop:odoo": "docker compose -f infra/docker-compose.local.yml down",
+    "stop": "pnpm stop:supabase && pnpm stop:odoo",
+
+    "typecheck": "pnpm -r typecheck",
+    "build": "pnpm -r build"
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.0",
+    "supabase": "^2.0.0"
+  }
+}
