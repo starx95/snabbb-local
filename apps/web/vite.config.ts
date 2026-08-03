@@ -24,7 +24,11 @@ export default defineConfig(({ mode }) => {
         clientPort: 3000,
       },
       proxy: isDev ? {
-
+        '/auth/verify': {
+          target: 'http://localhost:8787',
+          changeOrigin: true,
+          secure: false,
+        },
         // ── /v1/* → Worker (rewrite to /api/v1/*) ──────────
         '/v1': {
           target: 'http://localhost:8787',  // ← was 127.0.0.1
@@ -32,7 +36,7 @@ export default defineConfig(({ mode }) => {
           secure: false,
           rewrite: (p) => `/api${p}`,
         },
-        
+
         '/api': {
           target: 'http://localhost:8787',  // ← was 127.0.0.1
           changeOrigin: true,

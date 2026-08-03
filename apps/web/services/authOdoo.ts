@@ -78,6 +78,9 @@ const resolveCompanyIdFromCountry = (
 };
 
 const getSignupCompanyId = async (): Promise<number> => {
+  if (import.meta.env.VITE_ODOO_DEFAULT_COMPANY_ID) {
+    return parseInt(import.meta.env.VITE_ODOO_DEFAULT_COMPANY_ID);
+  }
   try {
     console.log("Session company codes");
     const [{ country_code = "MY" }, sessionInfo] = await Promise.all([

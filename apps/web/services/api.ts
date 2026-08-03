@@ -20,7 +20,7 @@ export const redirection = async (app: string, email: string, name: string) => {
                     "app_code": app,
                     "email": email,
                     "name": name,
-                    "company_id": 2,
+                    "company_id": 1,
                     "portal": true
                   },
                   "id": 1

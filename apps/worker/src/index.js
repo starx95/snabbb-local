@@ -71,7 +71,7 @@ async function getUserCountryShopOrigin(request) {
         if (!sessionMatch) return null;
         const sessionId = sessionMatch[1];
  
-        const sessionRes = await fetch("https://mrbur.odoo.com/web/session/get_session_info", {
+        const sessionRes = await fetch(`${ODOO_BASE}/web/session/get_session_info`, {
             method: "POST",
             headers: { "Content-Type": "application/json", "Cookie": `session_id=${sessionId}` },
             body: JSON.stringify({ jsonrpc: "2.0", method: "call", params: {}, id: 1 }),
@@ -137,7 +137,9 @@ const SNABBB_API_KEY='UiFKcg6lJvSHZUuQFJxg0oDjjIm8QCON'
 export default {
     async fetch(request, env) {
         const url = new URL(request.url);
-
+        // ── Local dev config ──────────────────────────────
+        const ODOO_BASE = env.ODOO_URL || "https://mrbur.odoo.com";
+        const ODOO_DB_NAME = env.ODOO_DATABASE || "odoo-db";
         // =====================================================
         // ✅ SNABBB REWARD API PROXY — MUST STAY BEFORE OLD ROUTES
         // Handles /api/reward/redeem, /api/reward/rewards, /api/reward/my, /api/reward/image/<id>, /api/wallet
@@ -492,57 +494,57 @@ export default {
             return new Response(null, { status: 204, headers: corsHeaders });
         }
 
-if (url.pathname.startsWith("/auth/verify/email")) {
-    const odooUrl = `https://mrbur.odoo.com/auth/verify/email${url.search}`;
+// if (url.pathname.startsWith("/auth/verify/email")) {
+//     const odooUrl = `https://mrbur.odoo.com/auth/verify/email${url.search}`;
     
-    // Fetch Odoo response manually instead of redirecting
-    const odooRes = await fetch(odooUrl, {
-        method: "GET",
-        redirect: "manual", // catch the redirect, don't follow it
-    });
+//     // Fetch Odoo response manually instead of redirecting
+//     const odooRes = await fetch(odooUrl, {
+//         method: "GET",
+//         redirect: "manual", // catch the redirect, don't follow it
+//     });
 
-    const resHeaders = new Headers();
+//     const resHeaders = new Headers();
 
-    // Capture session_id from Odoo's Set-Cookie
-    const setCookies = odooRes.headers.getSetCookie?.() || [];
-    for (const cookie of setCookies) {
-        const match = cookie.match(/session_id=([^;]+)/i);
-        if (match) {
-            // Re-issue as .snabbb.com shared cookie
-            resHeaders.append("Set-Cookie", buildSharedOdooSessionCookie(match[1]));
+//     // Capture session_id from Odoo's Set-Cookie
+//     const setCookies = odooRes.headers.getSetCookie?.() || [];
+//     for (const cookie of setCookies) {
+//         const match = cookie.match(/session_id=([^;]+)/i);
+//         if (match) {
+//             // Re-issue as .snabbb.com shared cookie
+//             resHeaders.append("Set-Cookie", buildSharedOdooSessionCookie(match[1]));
 
-            resHeaders.append("Set-Cookie", [
-                `session_id=${match[1]}`,
-                "Path=/",
-                "Domain=.mrbur.shop",
-                "HttpOnly",
-                "Secure",
-                "SameSite=Lax",
-                "Max-Age=21600",
-            ].join("; "));
-        }
-    }
+//             resHeaders.append("Set-Cookie", [
+//                 `session_id=${match[1]}`,
+//                 "Path=/",
+//                 "Domain=.mrbur.shop",
+//                 "HttpOnly",
+//                 "Secure",
+//                 "SameSite=Lax",
+//                 "Max-Age=21600",
+//             ].join("; "));
+//         }
+//     }
 
-    // Get the redirect location from Odoo
-    let location = odooRes.headers.get("Location") || "https://app.snabbb.com";
+//     // Get the redirect location from Odoo
+//     let location = odooRes.headers.get("Location") || "https://app.snabbb.com";
     
-    // If Odoo redirects to mrbur.odoo.com, rewrite to app.snabbb.com
-    if (location.startsWith("https://mrbur.odoo.com")) {
-        location = location.replace("https://mrbur.odoo.com", "https://app.snabbb.com");
-    }
-    // If relative path, make absolute
-    if (location.startsWith("/")) {
-        location = `https://app.snabbb.com${location}`;
-    }
+//     // If Odoo redirects to mrbur.odoo.com, rewrite to app.snabbb.com
+//     if (location.startsWith("https://mrbur.odoo.com")) {
+//         location = location.replace("https://mrbur.odoo.com", "https://app.snabbb.com");
+//     }
+//     // If relative path, make absolute
+//     if (location.startsWith("/")) {
+//         location = `https://app.snabbb.com${location}`;
+//     }
 
-    resHeaders.set("Location", location);
-    resHeaders.set("Cache-Control", "no-store");
+//     resHeaders.set("Location", location);
+//     resHeaders.set("Cache-Control", "no-store");
 
-    return new Response(null, {
-        status: 302,
-        headers: resHeaders,
-    });
-}
+//     return new Response(null, {
+//         status: 302,
+//         headers: resHeaders,
+//     });
+// }
 
 if (
     url.hostname.endsWith(".mrbur.shop") &&
@@ -2057,8 +2059,8 @@ function copyResponseHeadersWithoutSetCookie(upstreamRes) {
                     });
                 }
             
-                const ODOO_BASE = "http://localhost:8069";
-                const DB = "odoo-db";
+                const ODOO_BASE = env.ODOO_URL || "http://localhost:8069";
+                const DB = env.ODOO_DATABASE || "odoo-db";
             
                 // ✅ ODOO AUTH (fixed: prevent host-only session_id + re-issue Domain=.snabbb.com)
                 const upstream = await fetch(`${ODOO_BASE}/web/session/authenticate`, {
@@ -2511,7 +2513,7 @@ function copyResponseHeadersWithoutSetCookie(upstreamRes) {
                     id: 1,
                 };
             
-                const odooRes = await fetch("https://mrbur.odoo.com/api/v1/users", {
+                const odooRes = await fetch(`${ODOO_BASE}/api/v1/users`, {
                     method: "POST",
                     headers: {
                         "Content-Type": "application/json",
@@ -2809,7 +2811,7 @@ function copyResponseHeadersWithoutSetCookie(upstreamRes) {
             };
         
             try {
-                const upstreamUrl = "https://mrbur.odoo.com/api/v1/users"; // your real target
+                const upstreamUrl = `${ODOO_BASE}/api/v1/users`; // your real target
             
                 const upstreamRes = await fetch(upstreamUrl, {
                     method: "POST",
@@ -2904,7 +2906,7 @@ function copyResponseHeadersWithoutSetCookie(upstreamRes) {
                         };
 
                         try {
-                                const upstreamUrl = "https://mrbur.odoo.com/api/v1/users";
+                                const upstreamUrl = `${ODOO_BASE}/api/v1/users`;
 
                                 const upstreamRes = await fetch(upstreamUrl, {
                                         method: "POST",
@@ -3013,7 +3015,7 @@ function copyResponseHeadersWithoutSetCookie(upstreamRes) {
             };
 
             try {
-                const upstreamUrl = "https://mrbur.odoo.com/api/v1/users";
+                const upstreamUrl = `${ODOO_BASE}/api/v1/users`;
 
                 const upstreamRes = await fetch(upstreamUrl, {
                     method: "POST",
@@ -3159,7 +3161,7 @@ function copyResponseHeadersWithoutSetCookie(upstreamRes) {
                         };
 
                         try {
-                                const upstreamUrl = "https://mrbur.odoo.com/api/v1/users";
+                                const upstreamUrl = `${ODOO_BASE}/api/v1/users`;
 
                                 const upstreamRes = await fetch(upstreamUrl, {
                                         method: "POST",
@@ -3256,7 +3258,7 @@ function copyResponseHeadersWithoutSetCookie(upstreamRes) {
             };
 
             try {
-                const upstreamUrl = "https://mrbur.odoo.com/api/v1/users";
+                const upstreamUrl = `${ODOO_BASE}/api/v1/users`;
 
                 const upstreamRes = await fetch(upstreamUrl, {
                     method: "POST",
@@ -3889,7 +3891,7 @@ function copyResponseHeadersWithoutSetCookie(upstreamRes) {
     try {
         const cookieHeader = request.headers.get("Cookie") || "";
 
-        const sessionRes = await fetch("https://mrbur.odoo.com/web/session/get_session_info", { // ← was my.mrbur.shop
+        const sessionRes = await fetch(`${ODOO_BASE}/web/session/get_session_info`, { // ← was my.mrbur.shop
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
@@ -4006,7 +4008,7 @@ function copyResponseHeadersWithoutSetCookie(upstreamRes) {
                 return new Response("Method Not Allowed", { status: 405, headers: corsHeaders });
             }
         
-            const upstreamUrl = "https://mrbur.odoo.com/api/v1/users";
+            const upstreamUrl = `${ODOO_BASE}/api/v1/users`;
         
             const upstreamRes = await fetch(upstreamUrl, {
                 method: "POST",
@@ -4058,7 +4060,7 @@ if (url.hostname === "account.snabbb.com" && url.pathname === "/api/account/prof
     // =========================
     if (request.method === "GET") {
     try {
-        const sessionRes = await fetch("https://mrbur.odoo.com/web/session/get_session_info", {
+        const sessionRes = await fetch(`${ODOO_BASE}/web/session/get_session_info`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
@@ -7064,6 +7066,53 @@ if (url.pathname === "/api/wallet" && request.method === "GET") {
     }
 }
 
+        // ── Email verification ──────────────────────────────
+if (url.pathname.startsWith("/auth/verify/email")) {
+    const odooUrl = `${ODOO_BASE}/auth/verify/email${url.search}`;
+    
+    const odooRes = await fetch(odooUrl, {
+        method: "GET",
+        redirect: "manual",
+    });
+
+    const resHeaders = new Headers();
+
+    const setCookies = odooRes.headers.getSetCookie?.() || [];
+    for (const cookie of setCookies) {
+        const match = cookie.match(/session_id=([^;]+)/i);
+        if (match) {
+            resHeaders.append("Set-Cookie", [
+                `session_id=${match[1]}`,
+                "Path=/",
+                "HttpOnly",
+                "SameSite=Lax",
+                "Max-Age=21600",
+            ].join("; "));
+        }
+    }
+
+    let location = odooRes.headers.get("Location") || `${env.WEB_ORIGIN}`;
+    
+    // Rewrite production URLs to local
+    if (location.startsWith("https://mrbur.odoo.com")) {
+        location = location.replace("https://mrbur.odoo.com", env.WEB_ORIGIN);
+    }
+    if (location.startsWith("https://app.snabbb.com")) {
+        location = location.replace("https://app.snabbb.com", env.WEB_ORIGIN);
+    }
+    if (location.startsWith("/")) {
+        location = `${env.WEB_ORIGIN}${location}`;
+    }
+
+    resHeaders.set("Location", location);
+    resHeaders.set("Cache-Control", "no-store");
+
+    return new Response(null, {
+        status: 302,
+        headers: resHeaders,
+    });
+}
+
 
         return new Response("SSO Gateways Active", {
             status: 200,
@@ -7071,3 +7120,4 @@ if (url.pathname === "/api/wallet" && request.method === "GET") {
         });
     },
 };
+
